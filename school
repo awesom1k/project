@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Промпт-лаборатория — практический гид по промпт-инжинирингу</title>
+<style>
+  :root{
+    --bg:#10131f; --panel:#191e2e; --panel2:#1f2538; --line:#2b3350;
+    --ink:#eef1fa; --muted:#a8b0c9; --mint:#6fe3a5; --amber:#ffd166; --sky:#8ab4ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PT Sans", Arial, sans-serif; font-size:17px; line-height:1.55;
+  }
+  .wrap{max-width:980px; margin:0 auto; padding:0 20px}
+  a{color:var(--mint)}
+  h1,h2,h3{line-height:1.25; font-weight:700}
+  h2{font-size:30px; margin-bottom:10px}
+  h3{font-size:20px}
+  p{color:var(--muted)}
+  .accent{color:var(--mint)}
+  .amber{color:var(--amber)}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:50; background:rgba(16,19,31,.92);
+    border-bottom:1px solid var(--line); backdrop-filter:blur(6px);
+  }
+  .nav{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 0}
+  .brand{font-weight:700; font-size:19px; margin-right:12px; color:var(--ink); text-decoration:none}
+  .brand span{color:var(--mint)}
+  nav a{color:var(--muted); text-decoration:none; padding:7px 12px; border-radius:8px; font-size:15px}
+  nav a:hover{color:var(--ink); background:var(--panel2)}
+  nav a:focus-visible, button:focus-visible, .opt:focus-visible{outline:2px solid var(--sky); outline-offset:2px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 48px}
+  .hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:40px; align-items:center}
+  .kicker{display:inline-block; font-size:13px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--mint); border:1px solid var(--line); border-radius:999px; padding:5px 14px; margin-bottom:18px}
+  .hero h1{font-size:42px; margin-bottom:16px}
+  .hero .lead{font-size:19px; max-width:30em}
+  .hero-actions{margin-top:26px; display:flex; gap:12px; flex-wrap:wrap}
+  .btn{
+    display:inline-block; border:none; cursor:pointer; text-decoration:none; text-align:center;
+    padding:12px 22px; border-radius:10px; font-size:16px; font-family:inherit;
+    background:var(--mint); color:#0c2018; font-weight:700; transition:transform .15s, box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 8px 24px rgba(111,227,165,.25)}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--mint); color:var(--mint); box-shadow:none}
+  .btn:disabled{opacity:.45; cursor:default; transform:none; box-shadow:none}
+
+  /* ---------- sections ---------- */
+  section{padding:56px 0; border-top:1px solid var(--line)}
+  .sub{margin-bottom:28px; max-width:44em}
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .5s ease, transform .5s ease}
+  .reveal.in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1; transform:none; transition:none}
+    .btn:hover, .opt:hover, .card:hover{transform:none}
+  }
+
+  /* formula strip */
+  .formula{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:26px;
+  }
+  .chip{background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:6px 13px; font-size:15px; white-space:nowrap}
+  .chip b{color:var(--mint)}
+  .op{color:var(--amber); font-weight:700; font-size:18px}
+  .formula .minus{color:#ff8f8f; font-weight:700; font-size:18px}
+  .formula .neg{border-color:#4a2b33; color:#ffb3b3}
+
+  .steps{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px;
+    transition:transform .15s, border-color .15s;
+  }
+  .card:hover{transform:translateY(-3px); border-color:#3b4570}
+  .card .ic{width:38px; height:38px; margin-bottom:12px}
+  .card h3{margin-bottom:6px; font-size:18px}
+  .card p{font-size:15px}
+
+  /* examples */
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:22px}
+  .pair .bad{border-color:#4a2b33}
+  .pair .good{border-color:#2b4a38}
+  .tag{display:inline-block; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    border-radius:6px; padding:3px 10px; margin-bottom:10px}
+  .tag.bad{background:#3a1d24; color:#ff9b9b}
+  .tag.good{background:#16352a; color:var(--mint)}
+  .pair p{color:var(--ink); font-size:15.5px}
+  .pair .why{color:var(--muted); font-size:14px; margin-top:10px; border-top:1px dashed var(--line); padding-top:10px}
+  .copy{margin-top:12px; background:transparent; border:1px solid var(--line); color:var(--sky);
+    border-radius:8px; padding:6px 14px; cursor:pointer; font-family:inherit; font-size:14px}
+  .copy:hover{border-color:var(--sky)}
+  .copy.ok{color:var(--mint); border-color:var(--mint)}
+
+  /* mistakes */
+  .mist{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  .mist .card{display:flex; gap:14px; align-items:flex-start}
+  .mist .num{
+    flex:0 0 34px; height:34px; border-radius:50%; background:#3a1d24; color:#ff9b9b;
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+  }
+  .mist p{font-size:14.5px}
+
+  /* ---------- games ---------- */
+  .games{background:var(--panel); border-radius:18px; border:1px solid var(--line); padding:28px}
+  .tabs{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap}
+  .tab{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px;
+    padding:9px 20px; cursor:pointer; font-family:inherit; font-size:15.5px; font-weight:700}
+  .tab[aria-selected="true"]{background:var(--mint); color:#0c2018; border-color:var(--mint)}
+  .game-head{display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px}
+  .score{color:var(--amber); font-weight:700; font-size:15px}
+
+  .taskbox{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0 20px}
+  .taskbox .lbl{font-size:12.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--amber); margin-bottom:6px}
+  .taskbox .task{color:var(--ink); font-size:17px}
+
+  .catrow{margin-bottom:18px}
+  .catrow .cat{font-size:14px; color:var(--sky); font-weight:700; margin-bottom:8px}
+  .opts{display:flex; gap:10px; flex-wrap:wrap}
+  .opt{
+    background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:10px;
+    padding:9px 14px; cursor:pointer; font-family:inherit; font-size:14.5px; text-align:left; flex:1 1 200px;
+    transition:border-color .15s, background .15s, transform .15s;
+  }
+  .opt:hover{border-color:var(--sky); transform:translateY(-1px)}
+  .opt.sel{border-color:var(--mint); background:rgba(111,227,165,.1)}
+
+  .preview{
+    background:var(--bg); border:1px dashed var(--line); border-radius:12px; padding:14px 18px;
+    margin:8px 0 18px; color:var(--muted); font-size:15.5px; font-family:"Courier New", monospace; line-height:1.5;
+  }
+  .verdict{border-radius:12px; padding:16px 18px; margin-top:16px; border:1px solid var(--line); display:none}
+  .verdict.show{display:block}
+  .verdict .vtitle{font-weight:700; font-size:18px; margin-bottom:6px}
+  .verdict.low{border-color:#4a2b33} .verdict.low .vtitle{color:#ff9b9b}
+  .verdict.mid{border-color:#5a4a24} .verdict.mid .vtitle{color:var(--amber)}
+  .verdict.high{border-color:#2b4a38} .verdict.high .vtitle{color:var(--mint)}
+
+  /* quiz */
+  .qcard{background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:24px}
+  .qcard .q{font-size:19px; color:var(--ink); margin:12px 0 20px; min-height:3em}
+  .qbtns{display:flex; gap:12px; flex-wrap:wrap}
+  .ansbtn{flex:1 1 140px; padding:13px; border-radius:10px; border:1px solid var(--line); background:var(--panel);
+    color:var(--ink); cursor:pointer; font-family:inherit; font-size:16px; font-weight:700; transition:transform .15s}
+  .ansbtn:hover{transform:translateY(-2px)}
+  .ansbtn.yes:hover{border-color:var(--mint); color:var(--mint)}
+  .ansbtn.no:hover{border-color:#ff9b9b; color:#ff9b9b}
+  .feedback{margin-top:16px; border-top:1px dashed var(--line); padding-top:14px; display:none}
+  .feedback.show{display:block}
+  .feedback .fb-title{font-weight:700; margin-bottom:4px}
+  .feedback.right .fb-title{color:var(--mint)} .feedback.wrong .fb-title{color:#ff9b9b}
+  .progress{height:6px; background:var(--panel2); border-radius:99px; margin:0 0 18px; overflow:hidden}
+  .progress i{display:block; height:100%; background:var(--mint); width:0; transition:width .3s}
+  .final{text-align:center; padding:26px 10px}
+  .final .big{font-size:44px; font-weight:700; color:var(--amber)}
+  .final p{margin:10px auto 20px; max-width:34em}
+
+  /* glossary */
+  .gloss{columns:2; column-gap:24px}
+  .gloss .card{break-inside:avoid; margin-bottom:16px; padding:16px 18px}
+  .gloss h3{font-size:16.5px; color:var(--sky)}
+  .gloss p{font-size:14.5px}
+
+  footer{border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:14px}
+  footer .wrap{display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:center}
+
+  @media (max-width:760px){
+    .hero-grid{grid-template-columns:1fr}
+    .hero h1{font-size:32px}
+    .steps,.mist{grid-template-columns:1fr}
+    .pair{grid-template-columns:1fr}
+    .gloss{columns:1}
+    .games{padding:18px}
+    h2{font-size:25px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">Промпт<span>-</span>лаборатория</a>
+    <nav>
+      <a href="#formula">Формула промпта</a>
+      <a href="#mistakes">Ошибки</a>
+      <a href="#examples">Примеры</a>
+      <a href="#games">Игры</a>
+      <a href="#glossary">Словарь</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">Интерактивный гид</span>
+        <h1>Промпт-лаборатория: научите нейросеть рисать <span class="accent">то, что вы задумали</span></h1>
+        <p class="lead">Здесь нет длинных лекций — есть формула, на которую можно опираться с первого запроса, разбор типичных промахов и две тренировочные игры. Дочитали до конца — значит, стали лучше формулировать запросы.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#games">Играть и тренироваться</a>
+          <a class="btn ghost" href="#formula">Открыть формулу</a>
+        </div>
+      </div>
+      <div aria-hidden="true">
+        <svg viewBox="0 0 420 320" role="img" aria-label="Иллюстрация: из шума проявляется пейзаж">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1c2340"/><stop offset="1" stop-color="#10131f"/>
+            </linearGradient>
+          </defs>
+          <rect x="20" y="16" width="380" height="288" rx="18" fill="url(#sky)" stroke="#2b3350"/>
+          <!-- noise particles -->
+          <g fill="#8ab4ff">
+            <circle cx="70" cy="70" r="3" opacity=".5"/><circle cx="120" cy="50" r="2" opacity=".7"/>
+            <circle cx="180" cy="90" r="2.5" opacity=".4"/><circle cx="250" cy="55" r="3" opacity=".6"/>
+            <circle cx="320" cy="80" r="2" opacity=".5"/><circle cx="350" cy="140" r="2.5" opacity=".6"/>
+            <circle cx="60" cy="150" r="2" opacity=".4"/><circle cx="95" cy="210" r="2.5" opacity=".5"/>
+            <circle cx="330" cy="220" r="3" opacity=".4"/><circle cx="285" cy="250" r="2" opacity=".6"/>
+          </g>
+          <!-- mountains appearing -->
+          <path d="M40 270 L150 120 L230 270 Z" fill="#2b3350"/>
+          <path d="M180 270 L280 150 L380 270 Z" fill="#38415f"/>
+          <circle cx="300" cy="80" r="26" fill="#ffd166" opacity=".9"/>
+          <rect x="40" y="270" width="340" height="4" rx="2" fill="#6fe3a5" opacity=".8"/>
+          <!-- cursor / prompt bar -->
+          <rect x="60" y="36" width="200" height="4" rx="2" fill="#6fe3a5"/>
+          <rect x="60" y="36" width="0" height="4" rx="2" fill="#6fe3a5">
+            <animate attributeName="width" values="0;200;200;0" dur="6s" repeatCount="indefinite"/>
+          </rect>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FORMULA ================= -->
+  <section id="formula">
+    <h2 class="reveal">Формула промпта за 60 секунд</h2>
+    <p class="sub reveal">Любой удачный запрос можно разложить на шесть деталей и один запрет. Держите эту конструкцию перед глазами — дальше она встретится и в играх.</p>
+
+    <div class="formula reveal" aria-label="Формула промпта">
+      <span class="chip"><b>Объект</b> — кто или что</span><span class="op">+</span>
+      <span class="chip"><b>Действие</b> — что делает</span><span class="op">+</span>
+      <span class="chip"><b>Окружение</b> — где</span><span class="op">+</span>
+      <span class="chip"><b>Стиль</b> — как выглядит</span><span class="op">+</span>
+      <span class="chip"><b>Свет и цвет</b></span><span class="op">+</span>
+      <span class="chip"><b>Детали</b> — мелочи кадра</span><span class="minus">−</span>
+      <span class="chip neg"><b>Негатив</b> — чего быть не должно</span>
+    </div>
+
+    <div class="steps">
+      <div class="card reveal">
+        <svg class="ic" viewBox="0 0 38 38" fill="none" aria-hidden="true"><circle cx="19" cy="19" r="14" stroke="#6fe3a5" stroke-width="2.5"/><circle cx="19" cy="19" r="5" fill="#6fe3a5"/></svg>
+        <h3>Главное — первым</h3>
+        <p>Модель придаёт больший вес началу запроса. Объект и действие ставьте в начало, а атмосферные слова — в конец.</p>
+      </div>
+      <div class="card reveal">
+        <svg class="ic" viewBox="0 0 38 38" fill="none" aria-hidden="true"><path d="M6 19h26M19 6v26" stroke="#8ab4ff" stroke-width="2.5"/><circle cx="19" cy="19" r="3" fill="#8ab4ff"/></svg>
+        <h3>Одна правка за раз</h3>
+        <p>Менять всё сразу — верный способ не понять, что помогло. Шаг за шагом: сначала стиль, потом свет, потом фон.</p>
+      </div>
+      <div class="card reveal">
+        <svg class="ic" viewBox="0 0 38 38" fill="none" aria-hidden="true"><rect x="7" y="7" width="24" height="24" rx="5" stroke="#ffd166" stroke-width="2.5"/><path d="M13 19l5 5 8-10" stroke="#ffd166" stroke-width="2.5"/></svg>
+        <h3>Конкретика вместо оценок</h3>
+        <p>«Красиво» — не характеристика. Вместо «красивый пейзаж» — «низкое солнце, длинные тени, отражение в озере».</p>
+      </div>
+    </div>
+
+    <div class="card reveal" style="margin-top:16px">
+      <h3 style="color:var(--sky)">Готовый шаблон — берите и заполняйте</h3>
+      <div class="preview" style="margin:12px 0 0">[объект], [что делает], [место], [стиль: фото / акварель / 3D], [свет], [пара деталей кадра]. Без: [ваше «не хочу»].</div>
+      <button class="copy" data-copy="[объект], [что делает], [место], [стиль: фото / акварель / 3D], [свет], [пара деталей кадра]. Без: [ваше не хочу].">Скопировать шаблон</button>
+    </div>
+  </section>
+
+  <!-- ================= MISTAKES ================= -->
+  <section id="mistakes">
+    <h2 class="reveal">Шесть промахов новичка</h2>
+    <p class="sub reveal">Большинство «плохих» картинок — не вина модели, а следствие формулировки. Проверьте себя по списку.</p>
+    <div class="mist">
+      <div class="card reveal"><div class="num">1</div><div><h3>Слово-паразит вместо описания</h3><p>«Сделай что-нибудь красивое» не задаёт ни сюжета, ни стиля. Модель честно выдаст случайное «красивое».</p></div></div>
+      <div class="card reveal"><div class="num">2</div><div><h3>Десять персонажей в одном кадре</h3><p>Каждый лишний объект умножает шанс на ошибку. Хотите сложную сцену — упростите или сгенерируйте по частям.</p></div></div>
+      <div class="card reveal"><div class="num">3</div><div><h3>Негатив про то, что и так не появится</h3><p>«Без фиолетового слона» иногда наоборот подсказывает модели. Пишите запреты только для реальных проблем.</p></div></div>
+      <div class="card reveal"><div class="num">4</div><div><h3>Ожидание идеала с первой попытки</h3><p>Генерация — это черновик. Профессионалы делают несколько вариантов и выбирают лучший, а не правят один до бесконечности.</p></div></div>
+      <div class="card reveal"><div class="num">5</div><div><h3>Мелкий текст в запросе</h3><p>Длинные надписи на картинке — слабое место почти всех моделей. Короткая вывеска выдержит, абзац — нет.</p></div></div>
+      <div class="card reveal"><div class="num">6</div><div><h3>Противоречия внутри запроса</h3><p>«Днём и ночью одновременно», «минимализм и максимум деталей» — модель выберет один смысл и проигнорирует второй.</p></div></div>
+    </div>
+  </section>
+
+  <!-- ================= EXAMPLES ================= -->
+  <section id="examples">
+    <h2 class="reveal">Плохо <span class="amber">→</span> хорошо: три переделки</h2>
+    <p class="sub reveal">Одни и те же идеи, записанные разными словами, дают разные картинки. Нажмите «Скопировать» у удачного варианта — и он появится в буфере обмена.</p>
+
+    <div class="pair reveal">
+      <div class="card bad">
+        <span class="tag bad">Слабо</span>
+        <p>«Кот на подоконнике, красиво, реалистично, 8K, лучший результат»</p>
+        <div class="why">Стоп-слова без содержания: «красиво» и «8K» не описывают сцену, а света в запросе нет вовсе.</div>
+      </div>
+      <div class="card good">
+        <span class="tag good">Сильно</span>
+        <p>«Рыжий пушистый кот спит, свернувшись клубком, на широком подоконнике; мягкий закатный свет из окна, тёплая цветовая гамма, фотореализм, крупный план»</p>
+        <div class="why">Объект и действие в начале, свет и стиль конкретизированы, лишних стоп-слов нет.</div>
+        <button class="copy" data-copy="Рыжий пушистый кот спит, свернувшись клубком, на широком подоконнике; мягкий закатный свет из окна, тёплая цветовая гамма, фотореализм, крупный план">Скопировать промпт</button>
+      </div>
+    </div>
+
+    <div class="pair reveal">
+      <div class="card bad">
+        <span class="tag bad">Слабо</span>
+        <p>«Город будущего, технологии, круто»</p>
+        <div class="why">Три расплывчатых понятия. Модель возьмёт усреднённый «киберпанк» без деталей времени и атмосферы.</div>
+      </div>
+      <div class="card good">
+        <span class="tag good">Сильно</span>
+        <p>«Тихая улица города будущего на рассвете: прозрачные здания, летающие парковки над крышами, туман между домами, пастельная палитра, перспективная композиция, акварель»</p>
+        <div class="why">Есть время суток, палитра и композиция — запрос становится управляемым.</div>
+        <button class="copy" data-copy="Тихая улица города будущего на рассвете: прозрачные здания, летающие парковки над крышами, туман между домами, пастельная палитра, перспективная композиция, акварель">Скопировать промпт</button>
+      </div>
+    </div>
+
+    <div class="pair reveal">
+      <div class="card bad">
+        <span class="tag bad">Слабо</span>
+        <p>«Нарисуй мальчика с собакой»</p>
+        <div class="why">Ни окружения, ни стиля. Результат каждый раз будет неожиданным — и не факт, что желанным.</div>
+      </div>
+      <div class="card good">
+        <span class="tag good">Сильно</span>
+        <p>«Мальчик лет десяти с рыжей дворнягой бежит по осеннему парку, листья в воздухе, вечерний боковой свет, мультяшная 2D-иллюстрация, мягкие контуры. Без: размытых лиц»</p>
+        <div class="why">Возраст, порода, сезон, направление света и даже запрет на брак — всё задано явно.</div>
+        <button class="copy" data-copy="Мальчик лет десяти с рыжей дворнягой бежит по осеннему парку, листья в воздухе, вечерний боковой свет, мультяшная 2D-иллюстрация, мягкие контуры. Без: размытых лиц">Скопировать промпт</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAMES ================= -->
+  <section id="games">
+    <h2 class="reveal">Две игры на тренировку</h2>
+    <p class="sub reveal">Здесь теория превращается в навык: сначала соберёте промпт по формуле, потом проверите свои представления о нейросетях.</p>
+
+    <div class="games reveal">
+      <div class="tabs" role="tablist" aria-label="Выбор игры">
+        <button class="tab" id="tab-build" role="tab" aria-selected="true" aria-controls="game-build">Игра 1. Собери промпт</button>
+        <button class="tab" id="tab-quiz" role="tab" aria-selected="false" aria-controls="game-quiz">Игра 2. Верно или миф</button>
+      </div>
+
+      <!-- GAME 1 -->
+      <div id="game-build" role="tabpanel" aria-labelledby="tab-build">
+        <div class="game-head">
+          <h3>Соберите сильный промпт</h3>
+          <span class="score" id="g1-score">Задача 1 из 3</span>
+        </div>
+        <div class="taskbox">
+          <div class="lbl">Задача</div>
+          <div class="task" id="g1-task"></div>
+        </div>
+        <div id="g1-cats"></div>
+        <div class="lbl" style="font-size:12.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--amber); margin:6px 0">Ваш промпт</div>
+        <div class="preview" id="g1-preview">Выберите по одному варианту в каждой строке.</div>
+        <div class="hero-actions" style="margin-top:8px">
+          <button class="btn" id="g1-check">Проверить промпт</button>
+          <button class="btn ghost" id="g1-next">Следующая задача</button>
+        </div>
+        <div class="verdict" id="g1-verdict" aria-live="polite">
+          <div class="vtitle" id="g1-vtitle"></div>
+          <p id="g1-vtext" style="font-size:15px"></p>
+        </div>
+      </div>
+
+      <!-- GAME 2 -->
+      <div id="game-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+        <div class="game-head">
+          <h3>Верно или миф?</h3>
+          <span class="score" id="g2-counter">Вопрос 1 из 8</span>
+        </div>
+        <div class="progress"><i id="g2-bar"></i></div>
+        <div class="qcard">
+          <div class="lbl" style="font-size:12.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--amber)">Как из этого следуют советы, а как — стереотипы</div>
+          <div class="q" id="g2-q"></div>
+          <div class="qbtns">
+            <button class="ansbtn yes" id="g2-yes">Это верно</button>
+            <button class="ansbtn no" id="g2-no">Это миф</button>
+          </div>
+          <div class="feedback" id="g2-fb">
+            <div class="fb-title" id="g2-fbtitle"></div>
+            <p id="g2-fbtext" style="font-size:15px"></p>
+            <div class="hero-actions" style="margin-top:14px">
+              <button class="btn" id="g2-next">Дальше</button>
+            </div>
+          </div>
+          <div class="final" id="g2-final" hidden>
+            <div class="big" id="g2-result"></div>
+            <p id="g2-finaltext"></p>
+            <button class="btn" id="g2-restart">Пройти ещё раз</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GLOSSARY ================= -->
+  <section id="glossary">
+    <h2 class="reveal">Мини-словарь</h2>
+    <p class="sub reveal">Шесть слов, без которых в статьях о нейросетях бывает непонятно.</p>
+    <div class="gloss">
+      <div class="card reveal"><h3>Промпт</h3><p>Текстовый запрос, по которому модель строит изображение. Это единственный «пульт управления», доступный пользователю.</p></div>
+      <div class="card reveal"><h3>Диффузия</h3><p>Способ, которым диффузионная модель рисует: она постепенно превращает случайный шум в осмысленную картинку.</p></div>
+      <div class="card reveal"><h3>Негативный промпт</h3><p>Перечень того, чего на картинке быть не должно: лишних людей, размытости, обрезанных краёв.</p></div>
+      <div class="card reveal"><h3>Сид</h3><p>Начальное число генерации. Один и тот же сид повторяет одну и ту же картинку; другой сид — другой вариант того же промпта.</p></div>
+      <div class="card reveal"><h3>Артефакт</h3><p>Видимый брак генерации: лишние пальцы, «плавающие» буквы, сросшиеся предметы. Часто лечится правкой промпта.</p></div>
+      <div class="card reveal"><h3>Апскейл</h3><p>Увеличение готовой картинки с достраиванием деталей. Так из небольшого наброска делают крупный итоговый файл.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <span>Промпт-лаборатория · интерактивное дополнение к проекту о генеративных нейросетях</span>
+      <span>Проект выполнил: Аболмасов Дмитрий Александрович, 10-А класс · Калуга, 2026</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- reveal on scroll ---------- */
+  var revealEls = [].slice.call(document.querySelectorAll('.reveal'));
+  revealEls.forEach(function(el){ el.classList.add('reveal'); });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, {threshold:.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+
+  /* ---------- copy buttons ---------- */
+  [].slice.call(document.querySelectorAll('.copy')).forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var text = btn.getAttribute('data-copy') || '';
+      var done = function(){
+        btn.textContent = 'Скопировано ✓'; btn.classList.add('ok');
+        setTimeout(function(){ btn.textContent = 'Скопировать промпт'; btn.classList.remove('ok'); }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch(e){}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+
+  /* ---------- tabs ---------- */
+  var tabBuild = document.getElementById('tab-build'),
+      tabQuiz  = document.getElementById('tab-quiz'),
+      gameBuild = document.getElementById('game-build'),
+      gameQuiz  = document.getElementById('game-quiz');
+  function selectTab(which){
+    var b = which === 'build';
+    tabBuild.setAttribute('aria-selected', b ? 'true' : 'false');
+    tabQuiz.setAttribute('aria-selected', b ? 'false' : 'true');
+    gameBuild.hidden = !b;
+    gameQuiz.hidden = b;
+  }
+  tabBuild.addEventListener('click', function(){ selectTab('build'); });
+  tabQuiz.addEventListener('click', function(){ selectTab('quiz'); });
+
+  /* ================= GAME 1: build a prompt ================= */
+  var scenarios = [
+    {
+      task: 'Реалистичный портрет: собака смотрит в камеру в парке.',
+      cats: [
+        { cat:'Объект и действие', opts:[
+          {t:'собака смотрит в камеру', p:2},
+          {t:'взрослая рыжая собака сидит и смотрит прямо в камеру', p:3},
+          {t:'какое-то животное', p:1}
+        ]},
+        { cat:'Окружение', opts:[
+          {t:'парк', p:2},
+          {t:'осенний парк, размытая листва на фоне', p:3},
+          {t:'где-то на улице', p:1}
+        ]},
+        { cat:'Стиль', opts:[
+          {t:'реалистично', p:2},
+          {t:'фотореализм, портретный объектив, малая глубина резкости', p:3},
+          {t:'как получится', p:1}
+        ]},
+        { cat:'Свет и цвет', opts:[
+          {t:'хорошее освещение', p:2},
+          {t:'мягкий утренний свет, тёплые тона', p:3},
+          {t:'(не указывать)', p:1}
+        ]},
+        { cat:'Детали и негатив', opts:[
+          {t:'Без: размытых глаз, лишних лап, обрезанных ушей', p:3},
+          {t:'Без: всего плохого', p:1},
+          {t:'(не указывать)', p:1}
+        ]}
+      ]
+    },
+    {
+      task: 'Минималистичный постер о космосе для школьного кабинета физики.',
+      cats: [
+        { cat:'Объект и действие', opts:[
+          {t:'космос и планеты', p:2},
+          {t:'одна крупная планета на орбите вокруг маленькой звезды', p:3},
+          {t:'что-то космическое', p:1}
+        ]},
+        { cat:'Окружение', opts:[
+          {t:'звёздный фон', p:2},
+          {t:'глубокая тёмная пустота с редкими звёздами', p:3},
+          {t:'(не указывать)', p:1}
+        ]},
+        { cat:'Стиль', opts:[
+          {t:'красиво и современно', p:1},
+          {t:'плоская графика, ограниченная палитра из трёх цветов, крупная типографика', p:3},
+          {t:'3D-рендер', p:2}
+        ]},
+        { cat:'Свет и цвет', opts:[
+          {t:'яркие цвета', p:2},
+          {t:'два контрастных цвета на тёмном фоне, акцентное свечение звезды', p:3},
+          {t:'(не указывать)', p:1}
+        ]},
+        { cat:'Детали и негатив', opts:[
+          {t:'Без: мелких деталей, градиентного шума, лишних надписей', p:3},
+          {t:'Без: плохих цветов', p:1},
+          {t:'композиция по центру, много воздуха вокруг планеты', p:2}
+        ]}
+      ]
+    },
+    {
+      task: 'Иллюстрация к тексту: зимняя деревня, на крышах дым из труб.',
+      cats: [
+        { cat:'Объект и действие', opts:[
+          {t:'деревня зимой', p:2},
+          {t:'маленькая деревня из пяти избушек, из труб поднимается дым', p:3},
+          {t:'зимняя картинка', p:1}
+        ]},
+        { cat:'Окружение', opts:[
+          {t:'снег, лес рядом', p:2},
+          {t:'снежные поля, на горизонте еловый лес, низкое зимнее солнце', p:3},
+          {t:'(не указывать)', p:1}
+        ]},
+        { cat:'Стиль', opts:[
+          {t:'акварель, детская книжная иллюстрация', p:3},
+          {t:'гиперреализм с текстурами льда', p:2},
+          {t:'нравящийся стиль', p:1}
+        ]},
+        { cat:'Свет и цвет', opts:[
+          {t:'холодная сине-белая гамма с тёплыми огнями в окнах', p:3},
+          {t:'зимние цвета', p:2},
+          {t:'(не указывать)', p:1}
+        ]},
+        { cat:'Детали и негатив', opts:[
+          {t:'Без: искажённых окон, лишних людей, серого фона', p:3},
+          {t:'Без: артефактов', p:2},
+          {t:'(не указывать)', p:1}
+        ]}
+      ]
+    }
+  ];
+
+  var g1 = { idx:0, picks:[null,null,null,null,null] };
+  var g1Cats = document.getElementById('g1-cats'),
+      g1Task = document.getElementById('g1-task'),
+      g1Prev = document.getElementById('g1-preview'),
+      g1Check = document.getElementById('g1-check'),
+      g1Next = document.getElementById('g1-next'),
+      g1ScoreLbl = document.getElementById('g1-score'),
+      g1Verdict = document.getElementById('g1-verdict'),
+      g1VTitle = document.getElementById('g1-vtitle'),
+      g1VText = document.getElementById('g1-vtext');
+
+  function renderScenario(){
+    var s = scenarios[g1.idx];
+    g1ScoreLbl.textContent = 'Задача ' + (g1.idx + 1) + ' из ' + scenarios.length;
+    g1Task.textContent = s.task;
+    g1Verdict.classList.remove('show');
+    g1Check.disabled = false;
+    g1Cats.innerHTML = '';
+    s.cats.forEach(function(c, ci){
+      var row = document.createElement('div');
+      row.className = 'catrow';
+      var lbl = document.createElement('div');
+      lbl.className = 'cat';
+      lbl.textContent = (ci + 1) + '. ' + c.cat;
+      row.appendChild(lbl);
+      var optsBox = document.createElement('div');
+      optsBox.className = 'opts';
+      c.opts.forEach(function(o, oi){
+        var b = document.createElement('button');
+        b.className = 'opt' + (g1.picks[ci] === oi ? ' sel' : '');
+        b.type = 'button';
+        b.textContent = o.t;
+        b.setAttribute('aria-pressed', g1.picks[ci] === oi ? 'true' : 'false');
+        b.addEventListener('click', function(){
+          g1.picks[ci] = oi;
+          [].slice.call(optsBox.children).forEach(function(sib, si){
+            sib.classList.toggle('sel', si === oi);
+            sib.setAttribute('aria-pressed', si === oi ? 'true' : 'false');
+          });
+          updatePreview();
+          g1Verdict.classList.remove('show');
+          g1Check.disabled = false;
+        });
+        optsBox.appendChild(b);
+      });
+      row.appendChild(optsBox);
+      g1Cats.appendChild(row);
+    });
+    updatePreview();
+  }
+
+  function updatePreview(){
+    var s = scenarios[g1.idx];
+    var parts = [];
+    var complete = true;
+    s.cats.forEach(function(c, ci){
+      if (g1.picks[ci] === null) { complete = false; parts.push('[' + c.cat.toLowerCase() + ']'); }
+      else parts.push(c.opts[g1.picks[ci]].t);
+    });
+    g1Prev.textContent = complete ? parts.join(', ') + '.' : 'Выберите по одному варианту в каждой строке: ' + parts.join(' / ');
+  }
+
+  g1Check.addEventListener('click', function(){
+    var s = scenarios[g1.idx];
+    var max = 15;
+    var score = 0;
+    s.cats.forEach(function(c, ci){ if (g1.picks[ci] !== null) score += c.opts[g1.picks[ci]].p; });
+    var pct = score / max;
+    var title, text, cls;
+    if (pct < 0.5) {
+      cls = 'low';
+      title = 'Расплывчатый промпт';
+      text = 'Такой запрос модель истолкует наугад: половина задуманного потеряется. Вернитесь к строкам с единицей и замените общие слова на конкретные: что именно, где, каким светом.';
+    } else if (pct < 0.85) {
+      cls = 'mid';
+      title = 'Уже рабочий промпт';
+      text = 'Основание есть, но пара строк всё ещё общая. Добавьте конкретику там, где остались единицы и двойки — и качество кадра поднимется заметно.';
+    } else {
+      cls = 'high';
+      title = 'Сильный промпт';
+      text = 'Объект, место, стиль, свет и запреты заданы явно — модель почти ничего не додумывает за вас. Именно такие запросы дают предсказуемый результат со второй-третьей попытки.';
+    }
+    g1VTitle.textContent = title;
+    g1VText.textContent = text;
+    g1Verdict.className = 'verdict show ' + cls;
+    g1Check.disabled = true;
+  });
+
+  g1Next.addEventListener('click', function(){
+    g1.idx = (g1.idx + 1) % scenarios.length;
+    g1.picks = [null, null, null, null, null];
+    renderScenario();
+  });
+
+  /* ================= GAME 2: myth or truth ================= */
+  var questions = [
+    { q:'Чем длиннее промпт, тем лучше получится картинка.', a:'myth',
+      why:'Важна конкретика, а не длина. Короткий точный запрос часто выигрывает у простыни с противоречиями.' },
+    { q:'Негативный промпт перечисляет то, чего на картинке быть не должно.', a:'true',
+      why:'Верно: так помечают реальный брак — размытость, лишние объекты, обрезанные края.' },
+    { q:'Модель видит смысл картинки так же, как человек.', a:'myth',
+      why:'Она не «понимает» сцену по-человечески, а сопоставляет слова с признаками изображений из обучающих данных.' },
+    { q:'Если картинка не понравилась, разумнее слегка переформулировать запрос и сгенерировать заново.', a:'true',
+      why:'Да: итеративный подход — меняйте по одному параметру за раз, а не всё сразу.' },
+    { q:'Запрос «три яблока» всегда даёт на картинке ровно три яблока.', a:'myth',
+      why:'Точный счёт — известная слабость генераторов. Число предметов часто приходится перегенерировать.' },
+    { q:'Один и тот же промпт каждый раз даёт одну и ту же картинку.', a:'myth',
+      why:'Только при фиксированном сиде. Без него каждый запуск стартует с нового случайного шума.' },
+    { q:'Упоминание стиля («акварель», «пастель», «фотореализм») заметно влияет на результат.', a:'true',
+      why:'Да: слова стиля переключают модель на соответствующий набор визуальных признаков.' },
+    { q:'Промпт можно писать на любом языке, и качество везде будет одинаковым.', a:'myth',
+      why:'Модели обучены на текстах разных языков неравномерно: у многих сервисов английские запросы стабильнее.' }
+  ];
+
+  var g2 = { idx:0, score:0, answered:false };
+  var g2Q = document.getElementById('g2-q'),
+      g2Counter = document.getElementById('g2-counter'),
+      g2Bar = document.getElementById('g2-bar'),
+      g2Fb = document.getElementById('g2-fb'),
+      g2FbTitle = document.getElementById('g2-fbtitle'),
+      g2FbText = document.getElementById('g2-fbtext'),
+      g2Final = document.getElementById('g2-final'),
+      g2Result = document.getElementById('g2-result'),
+      g2FinalText = document.getElementById('g2-finaltext');
+
+  function showQuestion(){
+    g2.answered = false;
+    g2Fb.classList.remove('show');
+    g2Final.hidden = true;
+    var q = questions[g2.idx];
+    g2Q.textContent = q.q;
+    g2Counter.textContent = 'Вопрос ' + (g2.idx + 1) + ' из ' + questions.length;
+    g2Bar.style.width = (g2.idx / questions.length * 100) + '%';
+  }
+
+  function answer(saysTrue){
+    if (g2.answered) return;
+    g2.answered = true;
+    var q = questions[g2.idx];
+    var correct = (saysTrue && q.a === 'true') || (!saysTrue && q.a === 'myth');
+    if (correct) g2.score++;
+    g2Fb.className = 'feedback show ' + (correct ? 'right' : 'wrong');
+    g2FbTitle.textContent = correct ? 'Верно!' : 'Мимо.';
+    g2FbText.textContent = q.why + (correct ? '' : ' Правильный ответ: ' + (q.a === 'true' ? 'это верно.' : 'это миф.'));
+  }
+
+  document.getElementById('g2-yes').addEventListener('click', function(){ answer(true); });
+  document.getElementById('g2-no').addEventListener('click', function(){ answer(false); });
+
+  document.getElementById('g2-next').addEventListener('click', function(){
+    if (g2.idx + 1 < questions.length) {
+      g2.idx++;
+      showQuestion();
+    } else {
+      g2Bar.style.width = '100%';
+      g2Q.hidden = true;
+      document.querySelector('.qbtns').hidden = true;
+      g2Fb.classList.remove('show');
+      g2Counter.textContent = 'Итог';
+      g2Final.hidden = false;
+      g2Result.textContent = g2.score + ' / ' + questions.length;
+      var verdict;
+      if (g2.score >= 7) verdict = 'Отличная интуиция — вы уже думаете как автор сильных промптов.';
+      else if (g2.score >= 5) verdict = 'Хороший уровень. Перечитайте разборы, где ошиблись, — и станет ещё лучше.';
+      else verdict = 'Самое время перечитать формулу и примеры выше: база ещё выстроится.';
+      g2FinalText.textContent = verdict;
+    }
+  });
+
+  document.getElementById('g2-restart').addEventListener('click', function(){
+    g2.idx = 0; g2.score = 0;
+    g2Q.hidden = false;
+    document.querySelector('.qbtns').hidden = false;
+    showQuestion();
+  });
+
+  /* ---------- init ---------- */
+  renderScenario();
+  showQuestion();
+})();
+</script>
+</body>
+</html>
